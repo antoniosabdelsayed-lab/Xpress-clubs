@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>⚡ Xpress Clubs</title>
+<style>
+  :root {
+    --bg: #0f0f13;
+    --surface: #1a1a24;
+    --surface2: #22222e;
+    --border: #2e2e3e;
+    --accent: #6c63ff;
+    --accent2: #00d4aa;
+    --accent3: #ff6b6b;
+    --male: #4da6ff;
+    --female: #ff69b4;
+    --text: #e8e8f0;
+    --muted: #888899;
+    --urgent: #ff4444;
+    --warning: #ffaa00;
+    --green: #00cc88;
+    --preopen: #ff9500;
+    --radius: 14px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.5);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif; min-height: 100vh; }
+
+  /* HEADER */
+  .header { background: linear-gradient(135deg, #1a1a30 0%, #0f0f1a 100%); padding: 52px 16px 16px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; backdrop-filter: blur(20px); }
+  .header-top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .logo { font-size: 22px; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .stats-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .stat-chip { background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 4px 12px; font-size: 12px; color: var(--muted); }
+  .stat-chip span { color: var(--text); font-weight: 600; }
+
+  /* SEARCH */
+  .search-wrap { position: relative; margin-bottom: 10px; }
+  .search-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+  #search { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px 11px 38px; color: var(--text); font-size: 15px; outline: none; }
+  #search::placeholder { color: var(--muted); }
+  #search:focus { border-color: var(--accent); }
+  .clear-btn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: var(--muted); border: none; color: var(--bg); border-radius: 50%; width: 18px; height: 18px; font-size: 10px; cursor: pointer; display: none; align-items: center; justify-content: center; }
+
+  /* FILTERS */
+  .filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
+  .filter-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 6px 14px; font-size: 12px; color: var(--muted); white-space: nowrap; cursor: pointer; transition: all 0.2s; flex-shrink: 0; }
+  .filter-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
+  .filter-btn.f-male.active { background: var(--male); border-color: var(--male); }
+  .filter-btn.f-female.active { background: var(--female); border-color: var(--female); }
+
+  /* CONTENT */
+  .content { padding: 12px; }
+  .result-count { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+
+  /* ABM SECTION */
+  .abm-section { margin-bottom: 20px; }
+  .abm-header { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--surface); border-radius: var(--radius) var(--radius) 0 0; border: 1px solid var(--border); cursor: pointer; user-select: none; }
+  .abm-avatar { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; flex-shrink: 0; }
+  .abm-info { flex: 1; }
+  .abm-name { font-size: 15px; font-weight: 700; }
+  .abm-meta { font-size: 11px; color: var(--muted); }
+  .abm-count { background: var(--accent); color: white; border-radius: 12px; padding: 2px 9px; font-size: 11px; font-weight: 600; }
+  .abm-chevron { color: var(--muted); transition: transform 0.3s; font-size: 12px; }
+  .abm-section.collapsed .abm-chevron { transform: rotate(-90deg); }
+  .abm-section.collapsed .clubs-grid { display: none; }
+  .clubs-grid { display: flex; flex-direction: column; gap: 1px; border: 1px solid var(--border); border-top: none; border-radius: 0 0 var(--radius) var(--radius); overflow: hidden; }
+
+  /* CLUB CARD */
+  .club-card { background: var(--surface2); cursor: pointer; }
+  .club-card.hidden { display: none; }
+  .club-header { display: flex; align-items: center; gap: 10px; padding: 12px 14px; }
+  .gender-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .gender-dot.male { background: var(--male); }
+  .gender-dot.female { background: var(--female); }
+  .club-info { flex: 1; min-width: 0; }
+  .club-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .club-sub { display: flex; align-items: center; gap: 6px; margin-top: 3px; flex-wrap: wrap; }
+  .city-tag { font-size: 11px; color: var(--muted); }
+  .lease-badge { font-size: 10px; padding: 2px 7px; border-radius: 8px; font-weight: 600; }
+  .lease-badge.urgent { background: rgba(255,68,68,0.2); color: var(--urgent); border: 1px solid rgba(255,68,68,0.3); }
+  .lease-badge.warning { background: rgba(255,170,0,0.2); color: var(--warning); border: 1px solid rgba(255,170,0,0.3); }
+  .lease-badge.ok { background: rgba(0,204,136,0.1); color: var(--green); }
+  .preopen-badge { font-size: 10px; padding: 2px 7px; border-radius: 8px; background: rgba(255,149,0,0.2); color: var(--preopen); border: 1px solid rgba(255,149,0,0.3); font-weight: 600; }
+  .staff-count-badge { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 2px 8px; font-size: 11px; color: var(--muted); flex-shrink: 0; }
+  .chevron { color: var(--muted); font-size: 11px; transition: transform 0.3s; flex-shrink: 0; }
+  .club-card.open .chevron { transform: rotate(90deg); }
+
+  /* CLUB DETAIL */
+  .club-detail { display: none; border-top: 1px solid var(--border); }
+  .club-card.open .club-detail { display: block; }
+  .detail-section { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  .detail-section:last-child { border-bottom: none; }
+
+  /* INFO GRID */
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .info-item { background: var(--surface); border-radius: 10px; padding: 10px 12px; }
+  .info-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .info-value { font-size: 13px; font-weight: 600; }
+  .info-value.urgent { color: var(--urgent); }
+  .info-value.warning { color: var(--warning); }
+  .info-value.ok { color: var(--green); }
+
+  /* MAP BUTTON */
+  .map-btn { display: flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(135deg, rgba(108,99,255,0.2), rgba(0,212,170,0.1)); border: 1px solid var(--accent); border-radius: 10px; padding: 11px; color: var(--accent); font-size: 13px; font-weight: 600; text-decoration: none; margin-top: 10px; }
+  .map-btn:active { opacity: 0.7; }
+
+  /* STAFF LIST */
+  .staff-title { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; font-weight: 600; }
+  .staff-item { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+  .staff-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .staff-role-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+  .role-manager { background: linear-gradient(135deg, rgba(108,99,255,0.3), rgba(108,99,255,0.1)); }
+  .role-receptionist { background: rgba(0,212,170,0.15); }
+  .role-trainer { background: rgba(255,107,107,0.15); }
+  .role-other { background: rgba(136,136,153,0.15); }
+  .staff-text { flex: 1; min-width: 0; }
+  .staff-name { font-size: 13px; font-weight: 600; line-height: 1.3; }
+  .staff-title-text { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .staff-status { font-size: 10px; }
+  .staff-status.suspended { color: var(--warning); }
+  .staff-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .action-btn { width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 13px; }
+  .phone-btn { background: rgba(0,204,136,0.15); }
+  .email-btn { background: rgba(108,99,255,0.15); }
+
+  /* NO RESULTS */
+  .no-results { text-align: center; padding: 40px 20px; color: var(--muted); }
+  .no-results .icon { font-size: 40px; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="logo">⚡ Xpress Directory</div>
+  </div>
+  <div class="stats-row" id="statsRow"></div>
+  <div class="search-wrap">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input id="search" type="search" placeholder="Search club, city, staff name..." autocomplete="off" autocorrect="off" spellcheck="false">
+    <button class="clear-btn" id="clearBtn" onclick="clearSearch()">✕</button>
+  </div>
+  <div class="filters" id="filters"></div>
+</div>
+
+<div class="content">
+  <div class="result-count" id="resultCount"></div>
+  <div id="appContent"></div>
+</div>
+
+<script>
+const DATA = [{"name": "Abdulaziz Alsulbi", "clubs": [{"name": "Al Asalah Xpress (The Village)", "id": 101150, "staff": [{"name": "Riyadh Mohammed Alghamdi", "title": "Receptionist", "phone": "545694656", "email": "riyadhalghamdi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Khalid Abdullah Asiri", "title": "Receptionist", "phone": "534629772", "email": "khalida.asiri@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ali Alawi", "title": "Receptionist", "phone": "566557032", "email": "alialawi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mohamed Khaled Basyouny Amer", "title": "Floor Trainer", "phone": "542050814", "email": "mohamedk.amer@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Saeed Ibrahim AlMuntashiri", "title": "Floor Trainer", "phone": "569087314", "email": "saeedalmuntashiri@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mohamed Nabil Abdelhamid Sehata Melad", "title": "Fitness Manager", "phone": "546241148", "email": "mmelad@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "West", "city": "Jeddah", "gender": "Male", "leaseEnd": "31 May 2033", "opening": "20 Sep 2023", "mapsLink": "https://goo.gl/maps/nPDeqx13qCPkphdz9", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Ashshulah Dammam Male XPRESS", "id": 103310, "staff": [{"name": "Omar Abdulaziz Aljurayyan", "title": "Receptionist", "phone": "530642676", "email": "omaraljurayyan@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Yahya Khallaf Sumayli", "title": "Receptionist", "phone": "557333097", "email": "Yahyasumayli@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Nawaf Manuzil Alanazi", "title": "Receptionist", "phone": "537242570", "email": "nawafalanazi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Hassen Ben Amor", "title": "Floor Trainer", "phone": "568281553", "email": "hasseamor@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Hassan Mohammed Ali Lasmakh", "title": "Floor Trainer", "phone": "544217486", "email": "hassanlasmakh@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Amir Elsaid Abdelrahman Faid", "title": "Fitness Manager", "phone": "509090067", "email": "amirfaid@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "East", "city": "Dammam", "gender": "Male", "leaseEnd": "31 Oct 2036", "opening": "22 Dec 2021", "mapsLink": "https://goo.gl/maps/uhyi4dPMM5oz6w8S9", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Jeddah Azizia Express", "id": 101144, "staff": [{"name": "Abdulbar Al Bouq", "title": "Receptionist", "phone": "551022544", "email": "abouq@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Naif Hassan Mohammed Alsayadi", "title": "Receptionist", "phone": "507257966", "email": "naifalsayadi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Sultan Majed Al Saqr", "title": "Receptionist", "phone": "594996502", "email": "sultanalsaqr@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Eyad Ali Alshobili", "title": "Receptionist", "phone": "561045447", "email": "eyadalshobili@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mohammed Sardar Khan", "title": "Personal Trainer", "phone": "596349529", "email": "msardar@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ahmed Mohamed Elboraei", "title": "Fitness Manager", "phone": "557667851", "email": "ahmedboraei@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "West", "city": "Jeddah", "gender": "Male", "leaseEnd": "30 Mar 2033", "opening": "01 Nov 2020", "mapsLink": "https://goo.gl/maps/ar1ntCRorjAFfDpA9", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Jizan Male Xpress", "id": 101156, "staff": [{"name": "Abdulraouf Ali Othman", "title": "Receptionist", "phone": "552862686", "email": "abdulraoufothman@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Abdulrahman Jaber Alathwani", "title": "Receptionist", "phone": "554859953", "email": "abdulrahmanalathwani@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Khalid Ahmed Matari", "title": "Receptionist", "phone": "557975576", "email": "khalidmatari@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ahmed Ibrahim Mohamed Gaber Mousa", "title": "Floor Trainer", "phone": "542287845", "email": "ahmedg.mousa@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Hamdi Kamal Howedy", "title": "Fitness Manager", "phone": "582405097", "email": "hhowedy@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "West", "city": "Jazan", "gender": "Male", "leaseEnd": "30 Apr 2043", "opening": "26 Feb 2024", "mapsLink": "https://maps.app.goo.gl/8gMjgegc5Gy9UYtg6", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Madina Azizia Express", "id": 101509, "staff": [{"name": "Abdullah Bakr Alshanqiti", "title": "Receptionist", "phone": "560666372", "email": "aalshanqiti@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ramy Atallah Alsinani", "title": "Receptionist", "phone": "567450235", "email": "ralsinani@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Abdullah Theyab Alsahli", "title": "Receptionist", "phone": "581903389", "email": "abdullahalsahli@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ahmed Hamdan Alharbi", "title": "Receptionist", "phone": "538265271", "email": "ahmedh.alharbi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "MOAAZ ALI ABDELSALAM SHOUSHA", "title": "Lifeguard and Swimming Trainer", "phone": "546474820", "email": "mshousha@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Salah Elsayed Hindi", "title": "Fitness Manager", "phone": "544106260", "email": "shindi@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "West", "city": "Madina", "gender": "Male", "leaseEnd": "26 Feb 2036", "opening": "24 Dec 2020", "mapsLink": "https://goo.gl/maps/4Ahu7XvPSsCR4q599", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Najran Male XPRESS", "id": 101146, "staff": [{"name": "Yousef Mohammad Ali Al Shareef", "title": "Receptionist", "phone": "500178766", "email": "yshareef@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Khalid Abdullah Saleh Samaa", "title": "Receptionist", "phone": "505661011", "email": "ksamaa@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Alwaleed Khalid Baliyyah", "title": "Receptionist", "phone": "509266996", "email": "alwaleedbaliyyah@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Muhammad Shoaib Arifi Muhammad Suleman", "title": "Floor Trainer", "phone": "597977986", "email": "muh.shoaib@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "West", "city": "Najran", "gender": "Male", "leaseEnd": "26 Nov 2031", "opening": "19 Feb 2022", "mapsLink": "https://goo.gl/maps/VmCR2d4tG8qzNp6p9", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Sadfa Dammam Male XPRESS", "id": 103309, "staff": [{"name": "Sattam Abdullah Hamad Al Ateeq", "title": "Receptionist", "phone": "500159944", "email": "sattaateeq@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mohamed Taieb Zebda", "title": "Floor Trainer", "phone": "560420650", "email": "mohamedzebda@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Dhiaeddine Hammami", "title": "Floor Trainer", "phone": "533709744", "email": "dhiaeddine.h@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mohamed Shaban Abbas Ibrahim", "title": "Fitness Manager", "phone": "534576921", "email": "mohamibrahim@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Khaled Saleh Harran Al-Otaibi", "title": "Floor Trainer", "phone": "569973818", "email": "khaledalotaibi@leejam.com.sa", "status": "Active - No Payroll"}], "region": "East", "city": "Khobar", "gender": "Male", "leaseEnd": "31 Aug 2029", "opening": "13 Feb 2023", "mapsLink": "https://goo.gl/maps/136NhjSQ9V2fDfR16", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Sharq Express", "id": 101508, "staff": [{"name": "Maher Hamoud Alrashidi", "title": "Sales Representative", "phone": "549584338", "email": "maheralrashidi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mohammed Khalid Alahmadi", "title": "Receptionist", "phone": "590935897", "email": "mk.alahmadi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ibrahim Alshuhayli", "title": "Receptionist", "phone": "592100675", "email": "i.alshuhayli@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Muhammad AlHarbi", "title": "Receptionist", "phone": "593607067", "email": "m.alharbi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Talaat Samir Mohamed Ghanem", "title": "Fitness Manager", "phone": "553114699", "email": "tsghanem@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "West", "city": "Madina", "gender": "Male", "leaseEnd": "05 Dec 2038", "opening": "08 Nov 2020", "mapsLink": "https://goo.gl/maps/HrTK4Ww7frw76Cg89", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Shatie Jeddah Xpress", "id": 101155, "staff": [{"name": "Saud Sharif Ismail", "title": "Receptionist", "phone": "542080418", "email": "saudismail@leejam.com.sa", "status": "Suspended - In Vacation"}, {"name": "Mujahed Saud Ali Al Amri", "title": "Receptionist", "phone": "564132562", "email": "muj.amri@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mohammed Sulaiman Alruthaya", "title": "Receptionist", "phone": "543329203", "email": "mohammedalruthaya@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Yasir Nasser Alghamdi", "title": "Receptionist", "phone": "548066113", "email": "yasirnasser.a@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Moustafa El Gamal", "title": "Fitness Manager", "phone": "571625564", "email": "moselgamal@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "West", "city": "Jeddah", "gender": "Male", "leaseEnd": "31 Dec 2038", "opening": "31 Dec 2023", "mapsLink": "https://maps.app.goo.gl/tkeUJpbbdNu642rAA", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Wali Alahad Express", "id": 101613, "staff": [{"name": "Turki Mohammad Ali Assiri", "title": "Receptionist", "phone": "548089895", "email": "turki.assiri@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Naeem Ali Hamoud Khamies", "title": "Receptionist", "phone": "566677422", "email": "nkhamies@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Abdulmajeed Ali Majrashi", "title": "Receptionist", "phone": "563193136", "email": "amajrashi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ibrahim Owaidh Alosaimi", "title": "Receptionist", "phone": "595034041", "email": "ibrahimalosaimi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mohammed Othman Musa Hawsawi", "title": "Floor Trainer", "phone": "563726676", "email": "mohammedhawsawi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ashraf Fekry Ahmed Wehiba", "title": "Fitness Manager", "phone": "546576384", "email": "awehiba@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "West", "city": "Mecca", "gender": "Male", "leaseEnd": "12 Jul 2039", "opening": "29 Dec 2020", "mapsLink": "https://goo.gl/maps/icHD2XsurjFhRzA88", "status": "Open", "leaseUrgent": false, "leaseWarning": false}]}, {"name": "Manel Nabli", "clubs": [{"name": "Al Defaa Kharj Road Ladies Express", "id": 102194, "staff": [{"name": "Ashjan Essa Mogrm", "title": "Receptionist", "phone": "545932053", "email": "ashjanmogrm@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Wadha Abdullah Alhazmi", "title": "Receptionist", "phone": "550342252", "email": "wadhaalhazmi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Fay mussad Aboalala", "title": "Receptionist", "phone": "568017541", "email": "fayaboalala@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Aicha EL Yamani", "title": "Fitness Manager", "phone": "565076893", "email": "ayamani@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Female", "leaseEnd": "20 Mar 2033", "opening": "15 Jan 2023", "mapsLink": "https://goo.gl/maps/D6t8JF1mkufU4Lj99", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Al Marwah Ladies Express", "id": 102186, "staff": [{"name": "Noura Alawni", "title": "Receptionist", "phone": "509591545", "email": "nalawni@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Wjood Ayyash Alnaji", "title": "Receptionist", "phone": "559242001", "email": "walnaji@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Raghad Ibrahim Alshaman", "title": "Receptionist", "phone": "591774011", "email": "raghadalshaman@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Chaima Fatnassi", "title": "GX Trainer", "phone": "506810840", "email": "chaimafatnassi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Sarah Essa Faqihi", "title": "Floor Trainer", "phone": "500463669", "email": "sarahfaqihi@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Female", "leaseEnd": "22 Jul 2036", "opening": "30 Jun 2021", "mapsLink": "https://goo.gl/maps/REmAMuanWCdt67HG9", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Al Nassem Al Sharqi Ladies Express", "id": 102190, "staff": [{"name": "Shada Khalid Aldajani", "title": "Receptionist", "phone": "554070338", "email": "shadaaldajani@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Amjad Ahmed Alharbi", "title": "Receptionist", "phone": "544777489", "email": "amjada.alharbi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Wahayb Alshammari", "title": "Receptionist", "phone": "558470755", "email": "wahaybalshammari@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "CHAIMA GOZIH", "title": "GX Trainer", "phone": "506842538", "email": "chaimagozih@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Maouaheb Aouechri", "title": "Fitness Manager", "phone": "545928452", "email": "maouechri@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Female", "leaseEnd": "30 Jun 2036", "opening": "02 Oct 2022", "mapsLink": "https://goo.gl/maps/rtU4pJKNcgVDPn4LA", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Buraida Muntaza Ladies Xpress", "id": 102183, "staff": [{"name": "Lulu Ibrahim Aljutayli", "title": "Receptionist", "phone": "550299283", "email": "lulualjutayli@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Maram Ali Salem", "title": "Receptionist", "phone": "540811000", "email": "maramsalem@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Atheer abdurahman ibrahim Alsadrani", "title": "Receptionist", "phone": "502217409", "email": "aa.alsadrani@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Hajar Bouaouad", "title": "GX Trainer", "phone": "537406399", "email": "hajarbouaouad@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Salwa Timoumi", "title": "Fitness Manager", "phone": "534001973", "email": "salwatimoumi@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "North", "city": "Qassim", "gender": "Female", "leaseEnd": "03 May 2030", "opening": "16 May 2021", "mapsLink": "https://goo.gl/maps/2oWoMxqngrWUzCaDA", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Hazm Xpress LD", "id": 102731, "staff": [{"name": "karimat safar muhamad alshahranii", "title": "Floor Trainer", "phone": "509265862", "email": "karimatalshahranii@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Reem Abdullah Abdelaziz Alahmed", "title": "Floor Trainer", "phone": "508334842", "email": "reemalahmed@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Beya Remily", "title": "Fitness Manager", "phone": "509170961", "email": "beyaremily@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Female", "leaseEnd": "30 Nov 2033", "opening": "30 Sep 2024", "mapsLink": "https://maps.app.goo.gl/iSuYCtNaZ7UHfRgk9", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Muhammadiyah RUH MOFA FT LD", "id": 102724, "staff": [{"name": "ELAF ABDULLAH NASSER ALRAFIQ", "title": "Receptionist", "phone": "552850995", "email": "elafalrafiq@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Norah IBRAHIM Nasser AMMAR", "title": "Receptionist", "phone": "531347927", "email": "norahammar@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Shaimaa Mohamed Ali", "title": "Lifeguard and Swimming Trainer", "phone": "556088644", "email": "shaimaaali@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Basmalah Emad Ahmed", "title": "Lifeguard and Swimming Trainer", "phone": "579342556", "email": "basmalahahmed@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ikbel Lotfi Bejaoui", "title": "GX Trainer", "phone": "548165504", "email": "ikbelbejaoui@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "EYA ABIADH", "title": "GX Trainer", "phone": "543978350", "email": "eyaabiadh@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "NOUR HOUDA SLIMI", "title": "GX Trainer", "phone": "543937437", "email": "nourslimi@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "N/A", "city": "N/A", "gender": "N/A", "leaseEnd": "N/A", "opening": "N/A", "mapsLink": "", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Tuwaiq Ladies Express", "id": 102184, "staff": [{"name": "Maimouna Abdurahmane Mohamed", "title": "Receptionist", "phone": "530639989", "email": "maimounam@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Razan Sami Almalki", "title": "Receptionist", "phone": "555860961", "email": "razanalmalki@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Samirah Mohammed Alghamdi", "title": "Receptionist", "phone": "530580372", "email": "samirahalghamdi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ghaliah Shaya Dayili", "title": "Floor Trainer", "phone": "505489663", "email": "gdayili@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mariem Mouelhi", "title": "Fitness Manager", "phone": "568005760", "email": "mmouelhi@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Female", "leaseEnd": "23 Nov 2036", "opening": "06 Jul 2021", "mapsLink": "https://goo.gl/maps/XmgH1ifUCUTeGLQu9", "status": "Open", "leaseUrgent": false, "leaseWarning": false}]}, {"name": "Mohamed Eldanin", "clubs": [{"name": "Al Arid RUH Xpress", "id": 102685, "staff": [{"name": "Rayan Saeed Alharbi", "title": "Receptionist", "phone": "548465919", "email": "rayanalharbi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mohamed Nour Trabelsi", "title": "Personal Trainer", "phone": "569610668", "email": "mohamedtrabelsi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Omar Mohamed Samy Salem Ibrahim ALlam", "title": "Floor Trainer", "phone": "561314343", "email": "omarallam@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ragheb Kacem", "title": "Floor Trainer", "phone": "504158277", "email": "raghebkacem@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Achref Arfa", "title": "Fitness Manager", "phone": "542382551", "email": "achrefarfa@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Male", "leaseEnd": "31 Dec 2042", "opening": "30 Dec 2024", "mapsLink": "https://maps.app.goo.gl/4KxYCrDtitjtQoQD8", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Al Murooj Male Express", "id": 102191, "staff": [{"name": "Mohamed Mokhles Hamrouni", "title": "Floor Trainer", "phone": "595841445", "email": "mohamedhamrouni@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "IHAB HOUIMEL", "title": "Floor Trainer", "phone": "548026038", "email": "ihabhouimel@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Omar Benbaballah", "title": "Floor Trainer", "phone": "505987936", "email": "omarbenbaballah@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "SAUD AHMED Hasan ALJURAYSI", "title": "Floor Trainer", "phone": "551030040", "email": "saudaljuraysi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mahmoud Emadeldin Youssef", "title": "Fitness Manager", "phone": "559375377", "email": "myoussef@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Male", "leaseEnd": "30 Apr 2027", "opening": "12 Mar 2022", "mapsLink": "https://goo.gl/maps/BTpJnMB2Bvbavnb38", "status": "Open", "leaseUrgent": false, "leaseWarning": true}, {"name": "Al Nassem Al Gharbi Male Express", "id": 102187, "staff": [{"name": "Khalid Hadi Alanazi", "title": "Receptionist", "phone": "542154820", "email": "kalanazi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ahmed Obaid Alshammari", "title": "Receptionist", "phone": "581562967", "email": "ahmedalshammari@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Majed Nasser Alotaibi", "title": "Receptionist", "phone": "555288115", "email": "majedn.alotaibi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Hamad Awad AlShammari", "title": "Receptionist", "phone": "562211419", "email": "hamadalshammari@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Fahad Shael Altheaby", "title": "Club Manager", "phone": "555430414", "email": "fahadaltheaby@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Male", "leaseEnd": "31 May 2033", "opening": "09 Aug 2021", "mapsLink": "https://goo.gl/maps/2SSKuShP8Z2NRGef7", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Al Nassem Al Sharqi Male Express", "id": 102189, "staff": [{"name": "Talal Awad AlAli Alanazi", "title": "Receptionist", "phone": "559204658", "email": "talanazi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Abdulrahman Farhan Alanazi", "title": "Receptionist", "phone": "555621690", "email": "abdulrahmanf.alanazi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Sulaiman Ateeq Allah Almutairi", "title": "Receptionist", "phone": "550012013", "email": "sulaimana.almutairi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mohammed Barakat Abdel Ati Barakt", "title": "Fitness Manager", "phone": "583913001", "email": "mbarakt@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Male", "leaseEnd": "30 Jun 2036", "opening": "31 Aug 2022", "mapsLink": "https://goo.gl/maps/oyQVWjn191PkQQqz6", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Al Quds Riyadh Male XPRESS", "id": 102601, "staff": [{"name": "Faisal Naif Alotaibi", "title": "Receptionist", "phone": "538081363", "email": "faisalalotaibi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Sami Mejri", "title": "Floor Trainer", "phone": "539618076", "email": "samimejri@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Eslam Samy Mohamed Abdelwagood Elshorghaby", "title": "Floor Trainer", "phone": "531514970", "email": "eslamelshorghaby@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Saad Majed Albaqmi", "title": "Club Manager", "phone": "561714748", "email": "saadalbaqmi@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Male", "leaseEnd": "30 Sep 2036", "opening": "02 Jun 2022", "mapsLink": "https://goo.gl/maps/7voRSuNYhWvCZHLE7", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Al Qyrawan POP-UP", "id": 102640, "staff": [{"name": "Abdullah Hammad Alharbi", "title": "Receptionist", "phone": "553192599", "email": "abdullahalharbi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ali Alsuayri", "title": "Receptionist", "phone": "500844645", "email": "alialsuayri@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Hamza Nadif", "title": "Personal Trainer", "phone": "566782646", "email": "hamzanadif@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ahmed Maatouk Ibrahim Abouzed", "title": "Floor Trainer", "phone": "534632416", "email": "ahmedabouzed@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mohamed Chebil", "title": "Floor Trainer", "phone": "597326198", "email": "mohamedchebil@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Amr Medhat Abass Moawad", "title": "Fitness Manager", "phone": "565690461", "email": "amrmoawad@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Male", "leaseEnd": "30 Nov 2038", "opening": "15 Nov 2023", "mapsLink": "https://maps.app.goo.gl/eoGsu21T8EqBTqpF9", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Alramal Male Express", "id": 102195, "staff": [{"name": "Fahad Alanazi", "title": "Receptionist", "phone": "501799477", "email": "Fahadalanazi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Said Massaoudi", "title": "Floor Trainer", "phone": "567319281", "email": "smassaoudi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mostafa Amin Mohamed Soliman", "title": "Floor Trainer", "phone": "567388312", "email": "mamsoliman@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Zied Melliti", "title": "Floor Trainer", "phone": "543623955", "email": "zmelliti@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Achref Touati", "title": "Floor Trainer", "phone": "562656382", "email": "atouati@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mansour Mohamed Ahmed Hassan", "title": "Fitness Manager", "phone": "562712924", "email": "mmhassan@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Male", "leaseEnd": "30 Jun 2031", "opening": "12 Feb 2022", "mapsLink": "https://goo.gl/maps/RUmTps9gjAwqfnMg8", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Dawadmi Male Xpress", "id": 102403, "staff": [{"name": "Ahmed Thaar Alotaibi", "title": "Receptionist", "phone": "549865049", "email": "athaar@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Abdulmohsen Alotaibi", "title": "Receptionist", "phone": "558325635", "email": "abdulmohseno@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Muhammad Eid Alotaibi", "title": "Receptionist", "phone": "563059305", "email": "muhammadeidalotaibi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mohammed Amine Essalah", "title": "Fitness Manager", "phone": "507369625", "email": "messalah@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Dawadmi", "gender": "Male", "leaseEnd": "09 Mar 2035", "opening": "07 Jul 2021", "mapsLink": "https://goo.gl/maps/yoy3jyHWNm79JxfW6", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Ishbilia Xpress (Waha Plaza)", "id": 102625, "staff": [{"name": "AHMED OUASSIM BEN YOUSSEF", "title": "Floor Trainer", "phone": "560720457", "email": "ahmedbenyoussef@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mahmoud Sherif Ibrahim Moustafa", "title": "Floor Trainer", "phone": "506869954", "email": "mahmoudmoustafa@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Eslam Moustafa Shehata Omar", "title": "Fitness Manager", "phone": "599499540", "email": "emomar@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Male", "leaseEnd": "14 May 2033", "opening": "20 May 2023", "mapsLink": "https://goo.gl/maps/5mgP3GH8MjVmp24J6", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Jazeera Man XPRESS", "id": 102650, "staff": [{"name": "Ibrahim Abdulmohsen Bin Obaid", "title": "Receptionist", "phone": "509546442", "email": "ibrahimbinobaid@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Abdullah Awad Alsaiari", "title": "Receptionist", "phone": "504711675", "email": "abdullaha.alsaiari@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ali Muslih Alshamrani", "title": "Receptionist", "phone": "532403808", "email": "aalshamrani@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Raed Alshammari", "title": "Receptionist", "phone": "533205380", "email": "r.alshammari@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Abdullah Ahmed Salama", "title": "Floor Trainer", "phone": "544062257", "email": "abdullahsalama@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Fares Khemiri", "title": "Fitness Manager", "phone": "565283420", "email": "fkhemiri@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Male", "leaseEnd": "31 Dec 2033", "opening": "24 Dec 2023", "mapsLink": "https://goo.gl/maps/wKXQpZ3hQHHGWCcSA", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Qwrtobah Male Express", "id": 102196, "staff": [{"name": "Ayed Ramadan Abdelhamid Allam", "title": "Fitness Manager", "phone": "541604896", "email": "aallam@leejam.com.sa", "status": "Suspended - In Vacation"}, {"name": "Saud Abdulaziz Almutairi", "title": "Receptionist", "phone": "501642340", "email": "salmutairi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Hamad Alrabaie", "title": "Receptionist", "phone": "509403903", "email": "hamadalrabaie@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Malek Karoui", "title": "Floor Trainer", "phone": "570636061", "email": "malekkaroui@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Abdulaziz Mohammed AlHarbi", "title": "Floor Trainer", "phone": "562298616", "email": "abdulaziz.alharbi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mohamed Youssef Baalouche", "title": "Floor Trainer", "phone": "500749671", "email": "mohamedbaalouche@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Male", "leaseEnd": "14 Jul 2031", "opening": "02 Feb 2022", "mapsLink": "https://goo.gl/maps/w3LcYusb34oDnp8o6", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Rabwa FT Male XPRESS", "id": 102642, "staff": [{"name": "Faris Jubran Huraysi", "title": "Receptionist", "phone": "598609035", "email": "farishuraysi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Saleh Ibrahim Alzarair", "title": "Receptionist", "phone": "506999764", "email": "salehalzarair@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Yasir Hussain Almaghrabi", "title": "Receptionist", "phone": "543261502", "email": "yasiralmaghrabi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Youssef Thaalbi", "title": "Floor Trainer", "phone": "500716604", "email": "youssefthaalbi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Abdullah Omar Muhammad Al-Shahrani", "title": "Floor Trainer", "phone": "504823537", "email": "abdullahalshahrani@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Belgacem Chahloul", "title": "Fitness Manager", "phone": "547843147", "email": "bchahloul@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Male", "leaseEnd": "31 Aug 2038", "opening": "11 Nov 2023", "mapsLink": "https://maps.app.goo.gl/ZSLcpa9cfcyhRCRj8", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Rimal 2 Male Xpress", "id": 102668, "staff": [{"name": "Hudhayban Alnutayfat", "title": "Receptionist", "phone": "507298424", "email": "hudhaybanalnutayfat@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Hamza Cherif", "title": "Floor Trainer", "phone": "548965394", "email": "hamzacherif@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mahmoud Said Mohamed Mahfouz", "title": "Floor Trainer", "phone": "563055827", "email": "mahmoudmahfouz@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Abdulaziz Nahi Badi Al-Harbi", "title": "Floor Trainer", "phone": "553006586", "email": "abdulazizalharbi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Bilel Marzougui", "title": "Fitness Manager", "phone": "558044392", "email": "bmarzougui@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Male", "leaseEnd": "13 Sep 2028", "opening": "07 Jan 2024", "mapsLink": "https://maps.app.goo.gl/Fz7KPhCLNYtiRCLt7", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Takhassusi RUH Xpress", "id": 0, "staff": [{"name": "Chadi Nouri", "title": "Fitness Manager", "phone": "500534801", "email": "chadinouri@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "N/A", "city": "N/A", "gender": "N/A", "leaseEnd": "N/A", "opening": "N/A", "mapsLink": "", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Yasmeen RUH Xpress", "id": 102688, "staff": [{"name": "Wael Alsulami", "title": "Receptionist", "phone": "547028496", "email": "waelalsulami@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Abdullah Sulaiman Mashi", "title": "Receptionist", "phone": "509709047", "email": "abdullahmashi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "KHALIL MELLITI", "title": "Floor Trainer", "phone": "565151923", "email": "khalilmelliti@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ahmed Gamal Mohamed Hussein", "title": "Fitness Manager", "phone": "502032855", "email": "aghussein@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Male", "leaseEnd": "06 Dec 2039", "opening": "15 Dec 2024", "mapsLink": "https://maps.app.goo.gl/HVfWMSyWbY9YtnKN6", "status": "Open", "leaseUrgent": false, "leaseWarning": false}]}, {"name": "Mohamed Hagag", "clubs": [{"name": "Al Aziziyah Hair Rd Male Express", "id": 102188, "staff": [{"name": "Hassan Tamim Aldossari", "title": "Receptionist", "phone": "506456353", "email": "haldossari@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mohamed Boujatla", "title": "Floor Trainer", "phone": "502296809", "email": "mohamedboujatla@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mohamed Salah Benzarti", "title": "Floor Trainer", "phone": "598233742", "email": "mohamedbenzarti@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Raed Ben Hadj Salem", "title": "Floor Trainer", "phone": "597238575", "email": "raedbenhadjsalem@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Male", "leaseEnd": "28 Jun 2036", "opening": "07 Oct 2021", "mapsLink": "https://goo.gl/maps/KtvW4fqW9z4tph5F8", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Al Defaa Kharj Road Male Express", "id": 102193, "staff": [{"name": "Mohammed Hassan Alharthy", "title": "Receptionist", "phone": "503351132", "email": "malharthy@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Abdulaziz Saleh Alalyani", "title": "Receptionist", "phone": "582035752", "email": "abdulazizalalyani@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Fawaz Mohammed Almutairi", "title": "Receptionist", "phone": "552662191", "email": "fawazalmutairi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Zeyad Mohammed Lotfi Elsatfi", "title": "Fitness Manager", "phone": "597793395", "email": "zelsatfi@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Male", "leaseEnd": "30 Jun 2036", "opening": "20 Dec 2022", "mapsLink": "https://goo.gl/maps/Xm7GtZy2oatGCWbL9", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Al Kharj Male Express", "id": 102638, "staff": [{"name": "Turki Abdulrahman Alqahtani", "title": "Receptionist", "phone": "509540505", "email": "turkialqahtani@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Khalid Al Dossari", "title": "Receptionist", "phone": "507724145", "email": "khalidaldossari@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Munther Abdullah Al Dousari", "title": "Receptionist", "phone": "500344540", "email": "ma-aldousari@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "AHMED KHEMIRI", "title": "Floor Trainer", "phone": "543873638", "email": "ahmedkhemiri@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mohamed Samir Shaban", "title": "Fitness Manager", "phone": "546845492", "email": "mohamedshaban@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Kharj", "gender": "Male", "leaseEnd": "20 Mar 2033", "opening": "22 Nov 2023", "mapsLink": "https://maps.app.goo.gl/LE9tsX7iJyMbrR5n7", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Al Shifa Bader Male XPRESS", "id": 102198, "staff": [{"name": "Rayan Abdullah Alsufayan", "title": "Receptionist", "phone": "535857454", "email": "ralsufayan@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mohammed Mushrri Alsubaie", "title": "Receptionist", "phone": "501397382", "email": "mm-alsubaie@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ahmad Ramadan Bouker", "title": "Floor Trainer", "phone": "569624939", "email": "ahmedabouker@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Rashid Fahd Hamdi Al-Zabni", "title": "Floor Trainer", "phone": "553767669", "email": "rashidalzabni@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Youssif Ashraf Gaber Abdelhamed", "title": "Floor Trainer", "phone": "543245598", "email": "youssifabdelhamed@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ahmed Abdelaziz Elshahat Abdelaziz", "title": "Fitness Manager", "phone": "561835448", "email": "ahabdelaziz@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Male", "leaseEnd": "14 Aug 2039", "opening": "17 Mar 2022", "mapsLink": "https://goo.gl/maps/2mux6n1nr7Qxvztv5", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Buraidah Male Xpress", "id": 102309, "staff": [{"name": "Abdullah Dakhilallah Alharbi", "title": "Receptionist", "phone": "537966633", "email": "abd.alharbi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ahmed Ali Almundarij", "title": "Receptionist", "phone": "554647496", "email": "ahmedalmundarij@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Naif Ashwa Alrashdi", "title": "Receptionist", "phone": "556454321", "email": "naifa.alrashdi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Thabet Ali Althuwaini", "title": "Receptionist", "phone": "541400449", "email": "thabetalthuwaini@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Osama Ali AlEidah", "title": "Floor Trainer", "phone": "546617078", "email": "osamaaleidah@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mohammad Khalid Hussein Soliman", "title": "Fitness Manager", "phone": "566910087", "email": "mkhsoliman@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "North", "city": "Qassim", "gender": "Male", "leaseEnd": "30 Sep 2033", "opening": "31 Dec 2023", "mapsLink": "https://maps.app.goo.gl/1vbz1BUhTh8DBxe5A", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Dar Albaida RUH Xpress", "id": 102674, "staff": [{"name": "Abdulaziz Ahmed Makhthi", "title": "Receptionist", "phone": "580877799", "email": "abdulazizmakhthi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Suliman Misfer Alkaltham", "title": "Receptionist", "phone": "550644366", "email": "sulimanalkaltham@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Hassan Ammash Khabrani", "title": "Receptionist", "phone": "555656136", "email": "hassankhabrani@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ramy Alauddin Elfarsisy", "title": "GX Trainer", "phone": "542038052", "email": "relfarsisy@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Yahya Ismail Hassan", "title": "Floor Trainer", "phone": "537314755", "email": "yahyahassan@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Taher Hariz", "title": "Fitness Manager", "phone": "547191512", "email": "thariz@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Male", "leaseEnd": "12 Jan 2029", "opening": "13 Jul 2024", "mapsLink": "https://maps.app.goo.gl/KwzXC5zmG3viFwj47", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Namar Xpress", "id": 102677, "staff": [{"name": "Naif Madkhali", "title": "Receptionist", "phone": "502010388", "email": "naifmadkhali@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Hassan Adnan Alqahtani", "title": "Receptionist", "phone": "500512432", "email": "ha.alqahtani@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Bilel Dallali", "title": "Floor Trainer", "phone": "510336154", "email": "bileldallali@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ibrahim Soliman Hassanin Haggag", "title": "Floor Trainer", "phone": "569342481", "email": "ibrahimhaggag@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Aymen Nahal", "title": "Fitness Manager", "phone": "548237864", "email": "anahal@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Male", "leaseEnd": "10 Jul 2032", "opening": "04 Aug 2024", "mapsLink": "https://maps.app.goo.gl/DtHzarbxiqExwWnX7", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Rass Male XPRESS", "id": 102308, "staff": [{"name": "Amjad Mohammed Alharbi", "title": "Receptionist", "phone": "537090110", "email": "amjadm.alharbi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Saleh Abdullah Alrodan", "title": "Receptionist", "phone": "533387024", "email": "saleha.alrodan@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Wissem Kallel", "title": "Floor Trainer", "phone": "504376901", "email": "wissemkallel@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Moustafa Fathy Ibrahim Elshabrawy", "title": "Fitness Manager", "phone": "599615075", "email": "melshabrawy@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "North", "city": "Qassim", "gender": "Male", "leaseEnd": "10 Apr 2039", "opening": "30 Dec 2023", "mapsLink": "https://maps.app.goo.gl/74ocqQ6c52625jLm6", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Shifa Male Xpress", "id": 102663, "staff": [{"name": "Mutad Hamoud Alotaibi", "title": "Receptionist", "phone": "507167213", "email": "mutadalotaibi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Achref Hajri", "title": "Floor Trainer", "phone": "548126679", "email": "achrefhajri@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Wajih Mhidhi", "title": "Floor Trainer", "phone": "597187593", "email": "wajihmhidhi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "MOHAMED AMINE BEJAOUI", "title": "Floor Trainer", "phone": "542848713", "email": "mohamedbejaoui@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ziyad Abduljabbar AlHarbi", "title": "Floor Trainer", "phone": "548302167", "email": "ziyadalharbi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Samir Youssef Labib Gadelsayed", "title": "Fitness Manager", "phone": "502697493", "email": "samirgadelsayed@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Male", "leaseEnd": "14 Aug 2039", "opening": "15 Jul 2024", "mapsLink": "https://maps.app.goo.gl/H8FBomEs8R8dr8V1A", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Swedi RUH Xpress", "id": 102687, "staff": [{"name": "Matar Abdullah AlDosari", "title": "Receptionist", "phone": "533270717", "email": "mataraldosari@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Fahd Abdullah Saeed", "title": "Receptionist", "phone": "544687215", "email": "fahda.saeed@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "MOHAMED BEN AMMAR", "title": "Floor Trainer", "phone": "543225279", "email": "mohamedbenammar@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Hamdi Ben Ahmed", "title": "Floor Trainer", "phone": "553215728", "email": "hamdibenahmed@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ahmed Hassan Majmi", "title": "Floor Trainer", "phone": "551134159", "email": "ahmedmajmi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Alaa Elsayed Mohamed Aly Othman", "title": "Fitness Manager", "phone": "542321271", "email": "alaaothman@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Male", "leaseEnd": "31 Dec 2028", "opening": "19 Dec 2024", "mapsLink": "https://maps.app.goo.gl/FSYQWapm7425XmJg9", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Tuwaiq Male Express", "id": 102185, "staff": [{"name": "Mohammed Ali Nakhifi", "title": "Receptionist", "phone": "551539513", "email": "mnakhifi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ali Ibrahim Sulaiman Alghunaymi", "title": "Receptionist", "phone": "598996554", "email": "aalghunaymi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Othman Ali Hadadi", "title": "Receptionist", "phone": "506874563", "email": "othmanhadadi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Saleh Mohammed AlHarbi", "title": "Floor Trainer", "phone": "550343215", "email": "salehalharbi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Dhafer Nahdi", "title": "Floor Trainer", "phone": "538057679", "email": "dhafernahdi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Mongi Ben Khalifa Abidi", "title": "Fitness Manager", "phone": "544289746", "email": "monjiabidi@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Male", "leaseEnd": "23 Nov 2036", "opening": "06 Jul 2021", "mapsLink": "https://goo.gl/maps/To5E9sWzndSho5ZV9", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Uqadh Riyadh Male XPRESS", "id": 102602, "staff": [{"name": "Ammar Baker Essa Othman", "title": "Receptionist", "phone": "580944481", "email": "aothman@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Turky Saad Aldosari", "title": "Receptionist", "phone": "506671686", "email": "turkys.aldosari@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Issam Melliti", "title": "Floor Trainer", "phone": "500728904", "email": "issammelliti@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Rashed Abdulrahman Bin Sabih", "title": "Floor Trainer", "phone": "533277877", "email": "rashedsabih@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ousama Bouzadi", "title": "Floor Trainer", "phone": "545030993", "email": "ousamabouzadi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ibrahim Mahmoud Abdelmotalab Elsayed", "title": "Fitness Manager", "phone": "530050016", "email": "imelsayed@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Male", "leaseEnd": "30 Oct 2035", "opening": "22 Dec 2021", "mapsLink": "https://goo.gl/maps/q6Fdtj63wxM48pEf6", "status": "Open", "leaseUrgent": false, "leaseWarning": false}, {"name": "Zahra Al Ahsa road Male Express", "id": 102182, "staff": [{"name": "Mohammed Obaid Alanazi", "title": "Receptionist", "phone": "557445501", "email": "malanazi@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Hazem Tlili", "title": "Floor Trainer", "phone": "543028505", "email": "htlili@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Ibraheem Ahmed Fouad Mahmoud Hassan Mahmoud", "title": "Floor Trainer", "phone": "543458457", "email": "ibraheemmahmoud@leejam.com.sa", "status": "Active - Payroll Eligible"}, {"name": "Abdelrehman Alaa Aly Saadeldin", "title": "Fitness Manager", "phone": "565192849", "email": "asaadeldin@leejam.com.sa", "status": "Active - Payroll Eligible"}], "region": "Central", "city": "Riyadh", "gender": "Male", "leaseEnd": "25 Apr 2026", "opening": "16 May 2021", "mapsLink": "https://goo.gl/maps/u23aPbZnyUEVDqx59", "status": "Open", "leaseUrgent": true, "leaseWarning": false}]}];
+
+const ABM_COLORS = [
+  {bg: 'linear-gradient(135deg,#6c63ff,#a855f7)', text: '#fff'},
+  {bg: 'linear-gradient(135deg,#ff6b9d,#c850c0)', text: '#fff'},
+  {bg: 'linear-gradient(135deg,#11998e,#38ef7d)', text: '#fff'},
+  {bg: 'linear-gradient(135deg,#f7971e,#ffd200)', text: '#111'},
+];
+
+const ROLE_ICONS = {
+  'Fitness Manager': {icon:'👑', cls:'role-manager'},
+  'Club Manager': {icon:'🏢', cls:'role-manager'},
+  'Receptionist': {icon:'🙋', cls:'role-receptionist'},
+  'Floor Trainer': {icon:'💪', cls:'role-trainer'},
+  'GX Trainer': {icon:'🏃', cls:'role-trainer'},
+  'Personal Trainer': {icon:'🏋️', cls:'role-trainer'},
+  'Sales Representative': {icon:'📊', cls:'role-receptionist'},
+  'Lifeguard and Swimming Trainer': {icon:'🏊', cls:'role-other'},
+};
+
+let activeFilter = 'all';
+let searchQuery = '';
+
+function getRoleInfo(title) {
+  for (const [k, v] of Object.entries(ROLE_ICONS)) {
+    if (title.includes(k)) return v;
+  }
+  return {icon:'👤', cls:'role-other'};
+}
+
+function getLeaseBadge(club) {
+  if (club.status === 'Pre-Opening') return '<span class="preopen-badge">Pre-Open</span>';
+  if (club.leaseEnd === 'N/A') return '';
+  if (club.leaseUrgent) return `<span class="lease-badge urgent">🔴 ${club.leaseEnd}</span>`;
+  if (club.leaseWarning) return `<span class="lease-badge warning">🟡 ${club.leaseEnd}</span>`;
+  return '';
+}
+
+function buildStats() {
+  let total = 0, totalStaff = 0;
+  DATA.forEach(abm => { total += abm.clubs.length; abm.clubs.forEach(c => totalStaff += c.staff.length); });
+  const el = document.getElementById('statsRow');
+  el.innerHTML = `
+    <div class="stat-chip"><span>${DATA.length}</span> ABMs</div>
+    <div class="stat-chip"><span>${total}</span> Clubs</div>
+    <div class="stat-chip"><span>${totalStaff}</span> Staff</div>
+  `;
+}
+
+function buildFilters() {
+  const regions = new Set();
+  DATA.forEach(abm => abm.clubs.forEach(c => { if(c.region !== 'N/A') regions.add(c.region); }));
+  
+  const filters = [
+    {id:'all', label:'All Clubs'},
+    {id:'male', label:'♂ Male', cls:'f-male'},
+    {id:'female', label:'♀ Female', cls:'f-female'},
+    {id:'lease', label:'🔴 Lease Alert'},
+    ...Array.from(regions).sort().map(r => ({id:'r:'+r, label:'📍 '+r}))
+  ];
+  DATA.forEach((abm,i) => filters.push({id:'abm:'+i, label:'👤 '+abm.name.split(' ')[0]}));
+  
+  const el = document.getElementById('filters');
+  el.innerHTML = filters.map(f => 
+    `<button class="filter-btn ${f.cls||''} ${activeFilter===f.id?'active':''}" onclick="setFilter('${f.id}')">${f.label}</button>`
+  ).join('');
+}
+
+function setFilter(f) {
+  activeFilter = f;
+  buildFilters();
+  render();
+}
+
+function clearSearch() {
+  document.getElementById('search').value = '';
+  searchQuery = '';
+  document.getElementById('clearBtn').style.display = 'none';
+  render();
+}
+
+function matchesFilter(abm, club, abmIdx) {
+  if (activeFilter === 'all') return true;
+  if (activeFilter === 'male') return club.gender === 'Male';
+  if (activeFilter === 'female') return club.gender === 'Female';
+  if (activeFilter === 'lease') return club.leaseUrgent || club.leaseWarning;
+  if (activeFilter.startsWith('r:')) return club.region === activeFilter.slice(2);
+  if (activeFilter.startsWith('abm:')) return parseInt(activeFilter.slice(4)) === abmIdx;
+  return true;
+}
+
+function matchesSearch(abm, club, q) {
+  if (!q) return true;
+  const lower = q.toLowerCase();
+  if (club.name.toLowerCase().includes(lower)) return true;
+  if (club.city.toLowerCase().includes(lower)) return true;
+  if (club.region.toLowerCase().includes(lower)) return true;
+  if (abm.name.toLowerCase().includes(lower)) return true;
+  if (club.staff.some(s => s.name.toLowerCase().includes(lower) || s.title.toLowerCase().includes(lower))) return true;
+  return false;
+}
+
+function toggleClub(id) {
+  const card = document.getElementById(id);
+  card.classList.toggle('open');
+}
+
+function toggleAbm(id) {
+  document.getElementById(id).classList.toggle('collapsed');
+}
+
+function render() {
+  const q = searchQuery;
+  let totalVisible = 0;
+  let html = '';
+
+  DATA.forEach((abm, abmIdx) => {
+    const color = ABM_COLORS[abmIdx % ABM_COLORS.length];
+    const visibleClubs = abm.clubs.filter(c => matchesFilter(abm,c,abmIdx) && matchesSearch(abm,c,q));
+    if (!visibleClubs.length) return;
+    totalVisible += visibleClubs.length;
+    
+    const staffCount = visibleClubs.reduce((s,c) => s+c.staff.length, 0);
+    const sectionId = 'abm-' + abmIdx;
+    
+    html += `<div class="abm-section" id="${sectionId}">
+      <div class="abm-header" onclick="toggleAbm('${sectionId}')">
+        <div class="abm-avatar" style="background:${color.bg};color:${color.text}">${abm.name.split(' ').map(w=>w[0]).join('').slice(0,2)}</div>
+        <div class="abm-info">
+          <div class="abm-name">${abm.name}</div>
+          <div class="abm-meta">${visibleClubs.length} clubs · ${staffCount} staff</div>
+        </div>
+        <span class="abm-count">${visibleClubs.length}</span>
+        <span class="abm-chevron">▼</span>
+      </div>
+      <div class="clubs-grid">`;
+    
+    visibleClubs.forEach((club, ci) => {
+      const cardId = `club-${abmIdx}-${ci}`;
+      const genderCls = club.gender === 'Female' ? 'female' : 'male';
+      const leaseBadge = getLeaseBadge(club);
+      
+      // Sort staff: manager first
+      const sortedStaff = [...club.staff].sort((a,b) => {
+        const rank = (t) => t.includes('Manager')?0:t.includes('Receptionist')?2:t.includes('Sales')?3:1;
+        return rank(a.title) - rank(b.title);
+      });
+      
+      // Info items
+      let leaseColor = 'ok';
+      if (club.leaseUrgent) leaseColor = 'urgent';
+      else if (club.leaseWarning) leaseColor = 'warning';
+      
+      const mapBtn = club.mapsLink ? 
+        `<a class="map-btn" href="${club.mapsLink}" target="_blank">🗺️ Open in Maps</a>` : '';
+      
+      // Staff HTML
+      const staffHtml = sortedStaff.map(s => {
+        const role = getRoleInfo(s.title);
+        const isSuspended = s.status && s.status.includes('Suspended');
+        const phoneBtn = s.phone ? `<a class="action-btn phone-btn" href="tel:${s.phone}">📞</a>` : '';
+        const emailBtn = s.email ? `<a class="action-btn email-btn" href="mailto:${s.email}">✉️</a>` : '';
+        return `<div class="staff-item">
+          <div class="staff-role-icon ${role.cls}">${role.icon}</div>
+          <div class="staff-text">
+            <div class="staff-name">${s.name}</div>
+            <div class="staff-title-text">${s.title}</div>
+            ${isSuspended ? '<div class="staff-status suspended">On Leave</div>' : ''}
+          </div>
+          <div class="staff-actions">${phoneBtn}${emailBtn}</div>
+        </div>`;
+      }).join('');
+      
+      html += `<div class="club-card" id="${cardId}" onclick="toggleClub('${cardId}')">
+        <div class="club-header">
+          <div class="gender-dot ${genderCls}"></div>
+          <div class="club-info">
+            <div class="club-name">${club.name}</div>
+            <div class="club-sub">
+              <span class="city-tag">📍 ${club.city}</span>
+              ${leaseBadge}
+              ${club.status === 'Pre-Opening' && !leaseBadge ? '<span class="preopen-badge">Pre-Open</span>' : ''}
+            </div>
+          </div>
+          <div class="staff-count-badge">${club.staff.length} 👤</div>
+          <div class="chevron">›</div>
+        </div>
+        <div class="club-detail">
+          <div class="detail-section">
+            <div class="info-grid">
+              <div class="info-item">
+                <div class="info-label">City</div>
+                <div class="info-value">${club.city}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Region</div>
+                <div class="info-value">${club.region}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Club ID</div>
+                <div class="info-value">${club.id || '—'}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Lease Ends</div>
+                <div class="info-value ${leaseColor}">${club.leaseEnd}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Opened</div>
+                <div class="info-value">${club.opening}</div>
+              </div>
+              <div class="info-item">
+                <div class="info-label">Type</div>
+                <div class="info-value">${club.gender} Xpress</div>
+              </div>
+            </div>
+            ${mapBtn}
+          </div>
+          <div class="detail-section">
+            <div class="staff-title">Team · ${club.staff.length} members</div>
+            ${staffHtml}
+          </div>
+        </div>
+      </div>`;
+    });
+    
+    html += `</div></div>`;
+  });
+  
+  if (!totalVisible) {
+    html = `<div class="no-results"><div class="icon">🔍</div><div>No clubs found</div></div>`;
+  }
+  
+  document.getElementById('appContent').innerHTML = html;
+  document.getElementById('resultCount').textContent = totalVisible ? `Showing ${totalVisible} club${totalVisible!==1?'s':''}` : '';
+}
+
+// Search
+document.getElementById('search').addEventListener('input', function() {
+  searchQuery = this.value.trim();
+  document.getElementById('clearBtn').style.display = searchQuery ? 'flex' : 'none';
+  render();
+});
+
+buildStats();
+buildFilters();
+render();
+</script>
+</body>
+</html>
